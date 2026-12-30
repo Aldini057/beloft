@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es-MX" data-theme="perla">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Beloft — Estudios de Uñas, Pestañas y Cejas</title>
+    <meta
+      name="description"
+      content="Agenda tu cita de uñas, pestañas, cejas y manicure al instante sin descargar nada. Agenda, caja y QR para estudios de belleza en México."
+    />
+    <meta name="theme-color" content="#FDFBFA" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Beloft" />
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('beloft_theme');
+          var theme = saved === 'marfil' || saved === 'obsidiana' || saved === 'perla' ? saved : 'perla';
+          document.documentElement.setAttribute('data-theme', theme);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute(
+              'content',
+              theme === 'obsidiana' ? '#111012' : theme === 'marfil' ? '#FAF8F5' : '#FDFBFA'
+            );
+          }
+        } catch (_) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[var(--bg-page)] text-[var(--text-primary)] antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/client/main.tsx"></script>
+  </body>
+</html>

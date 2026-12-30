@@ -1,0 +1,8 @@
+# Secretos locales para desarrollo (copia a .dev.vars sin subir a Git)
+ADMIN_PASSWORD=
+JWT_SECRET=
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_WEBHOOK_SECRET=
+VAPID_PRIVATE_KEY=
+RESEND_API_KEY=
+RESEND_FROM=Beloft <no-reply@mail.beloft.adgg.uk>

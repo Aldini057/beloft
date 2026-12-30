@@ -1,0 +1,45 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "beloft",
+  "main": "src/server/index.ts",
+  "compatibility_date": "2026-12-08",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "directory": "./dist/public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/q/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "beloft-db",
+      "database_id": "6c4a07f6-185d-463f-8970-67fbb037c102",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "MEDIA_KV",
+      "id": "88463d9054df4b008e1208f3817f0fcc"
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "beloft.adgg.uk",
+      "custom_domain": true
+    }
+  ],
+  "vars": {
+    "TZ": "America/Mexico_City",
+    "TELEGRAM_BOT_USERNAME": "beloft_bot",
+    "VAPID_SUBJECT": "mailto:soporte@beloft.adgg.uk",
+    "VAPID_PUBLIC_KEY": "BKCyogWBWx7O0zMelsJ50RiDWQCQeOopuSvQMrBhYlpuK_gLS7QDXcjYMDq_3fCEYTqPzxZlCovhwKmKg11X2TE",
+    "RESEND_FROM": "Beloft <no-reply@mail.beloft.adgg.uk>"
+  }
+}
