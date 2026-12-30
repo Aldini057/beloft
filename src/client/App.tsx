@@ -23,6 +23,7 @@ import { ClientDashboardPage } from './pages/ClientDashboardPage.js';
 import { StaffChairPage } from './pages/StaffChairPage.js';
 import { AdminPanelPage } from './pages/AdminPanelPage.js';
 import { LegalPage } from './pages/LegalPage.js';
+import { DemosPage } from './pages/DemosPage.js';
 import { registerKorteaServiceWorker } from './pwa.js';
 import {
   applyTheme,
@@ -1046,6 +1047,8 @@ function AppShell() {
           <Route path="/c/:id" element={<AppointmentTrackPage />} />
           <Route path="/terminos" element={<LegalPage type="terms" />} />
           <Route path="/privacidad" element={<LegalPage type="privacy" />} />
+          <Route path="/demos" element={<DemosPage />} />
+          <Route path="/demos/:slug" element={<ShopProfilePage demoMode />} />
           <Route path="/:slug" element={<ShopProfilePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

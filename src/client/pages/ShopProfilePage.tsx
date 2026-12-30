@@ -46,6 +46,13 @@ import {
 } from '../../shared/beloft.js';
 import { compressProposalPhotoToDataUrl } from '../imageCompress.js';
 import { applyTheme, hasManualThemePreference } from '../theme.js';
+import {
+  DEMO_THEME_LABELS,
+  getDemoSlotsForDate,
+  getDemoStudioBySlug,
+  getDemoTodayGdl,
+  useNoIndexRobots
+} from '../data/demoStudios.js';
 import { PasswordChecklist } from '../../components/PasswordChecklist.js';
 import { ConfirmModal, type ConfirmSummaryItem } from '../../components/ConfirmModal.js';
 import { NotFoundPage } from '../../components/NotFoundPage.js';
@@ -278,7 +285,8 @@ function usePrefersReducedMotion(): boolean {
   return prefersReduced;
 }
 
-export function ShopProfilePage() {
+export function ShopProfilePage({ demoMode = false }: { demoMode?: boolean } = {}) {
+  useNoIndexRobots(demoMode);
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const dateCarouselRef = useRef<HTMLDivElement | null>(null);
@@ -372,6 +380,15 @@ export function ShopProfilePage() {
   }, [hasFixedBottomBar]);
   const [submitting, setSubmitting] = useState(false);
   const [confirmBookOpen, setConfirmBookOpen] = useState(false);
+  const [demoBookingDone, setDemoBookingDone] = useState<{
+    studioName: string;
+    serviceLabel: string;
+    extrasLabel: string;
+    staffName: string;
+    dateTimeLabel: string;
+    totalLabel: string;
+    hasPhoto: boolean;
+  } | null>(null);
   const [error, setError] = useState('');
   const [loadErrorType, setLoadErrorType] = useState<'none' | 'not_found' | 'server'>('none');
   const [reloadTick, setReloadTick] = useState(0);
@@ -559,6 +576,10 @@ export function ShopProfilePage() {
   }, [isLightboxOpen, galleryPhotos.length]);
 
   async function refreshClientSession() {
+    if (demoMode) {
+      setClientMe(null);
+      return;
+    }
     if (!getClientToken()) {
       setClientMe(null);
       return;
@@ -574,10 +595,11 @@ export function ShopProfilePage() {
 
   useEffect(() => {
     void refreshClientSession();
+    if (demoMode) return;
     const handler = () => void refreshClientSession();
     window.addEventListener('kortea-auth-change', handler);
     return () => window.removeEventListener('kortea-auth-change', handler);
-  }, []);
+  }, [demoMode]);
 
   useEffect(() => {
     if (!slug) return;
@@ -587,6 +609,7 @@ export function ShopProfilePage() {
     setError('');
     setLoadErrorType('none');
     setConfirmBookOpen(false);
+    setDemoBookingDone(null);
     setSelectedServiceId('');
     setAddons([]);
     setSelectedAddonIds([]);
@@ -603,6 +626,46 @@ export function ShopProfilePage() {
     setSelectedPromoId('');
     setProductCart({});
     setComboAutoProducts(new Set());
+
+    if (demoMode) {
+      const bundle = getDemoStudioBySlug(slug);
+      if (!bundle) {
+        setLoadErrorType('not_found');
+        setError('Revisa el enlace o explora los estudios de demostración en Beloft.');
+        setLoading(false);
+        return;
+      }
+
+      const demoToday = getDemoTodayGdl();
+      setShop(bundle.shop);
+      setLoadErrorType('none');
+      setServices(bundle.services);
+      setAddons(bundle.addons);
+      setProducts(bundle.products);
+      setPromotions(bundle.promotions);
+      setStaff(bundle.staff);
+      setSchedules(bundle.schedules);
+      setTodayGdl(demoToday);
+      if (!hasManualThemePreference() && bundle.shop.defaultTheme) {
+        applyTheme(normalizeBeloftTheme(bundle.shop.defaultTheme), false);
+      }
+      if (bundle.services[0]) setSelectedServiceId(bundle.services[0].id);
+      if (bundle.staff[0]) setSelectedStaffId(bundle.staff[0].id);
+
+      const upcoming = getUpcomingDates(demoToday, 7);
+      const firstOpen = upcoming.find(
+        (d) => !isShopClosedOnDate(d.date, demoToday, bundle.schedules, bundle.shop)
+      );
+      setSelectedDate(firstOpen ? firstOpen.date : demoToday);
+      setLoading(false);
+
+      return () => {
+        cancelled = true;
+        if (!hasManualThemePreference()) {
+          applyTheme('perla', false);
+        }
+      };
+    }
 
     apiRequest<{
       shop: ShopDetail;
@@ -661,13 +724,14 @@ export function ShopProfilePage() {
         applyTheme('perla', false);
       }
     };
-  }, [slug, reloadTick]);
+  }, [slug, reloadTick, demoMode]);
 
   const compatibleAddons = addons.filter(
     (a) => a.isActive && (!a.serviceId || a.serviceId === selectedServiceId)
   );
   const selectedAddons = compatibleAddons.filter((a) => selectedAddonIds.includes(a.id));
   const addonIdsKey = selectedAddons.map((a) => a.id).sort().join(',');
+  const selectedAddonExtraMinutes = selectedAddons.reduce((sum, a) => sum + a.extraMinutes, 0);
 
   useEffect(() => {
     if (!slug || !selectedDate || !selectedServiceId) return;
@@ -691,6 +755,15 @@ export function ShopProfilePage() {
     setSelectedTime('');
 
     const fetchSlotsForDate = async (dateStr: string) => {
+      if (demoMode) {
+        return getDemoSlotsForDate({
+          slug: currentSlug,
+          dateStr,
+          serviceId: currentServiceId,
+          staffId: currentStaffId,
+          extraMinutes: selectedAddonExtraMinutes
+        });
+      }
       const params = new URLSearchParams({
         date: dateStr,
         serviceId: currentServiceId
@@ -723,7 +796,7 @@ export function ShopProfilePage() {
           } = shopContextRef.current;
 
           if (currentToday) {
-            const candidates = getUpcomingDates(currentToday, 14).filter(
+            const candidates = getUpcomingDates(currentToday, demoMode ? 7 : 14).filter(
               (d) =>
                 d.date > selectedDate &&
                 !isShopClosedOnDate(d.date, currentToday, currentSchedules, currentShop)
@@ -769,11 +842,11 @@ export function ShopProfilePage() {
     return () => {
       cancelled = true;
     };
-  }, [slug, selectedDate, selectedServiceId, selectedStaffId, addonIdsKey]);
+  }, [slug, selectedDate, selectedServiceId, selectedStaffId, addonIdsKey, selectedAddonExtraMinutes, demoMode]);
 
   const selectedService = services.find((s) => s.id === selectedServiceId);
   const dateChips = todayGdl
-    ? getUpcomingDates(todayGdl, 14).map((dc) => ({
+    ? getUpcomingDates(todayGdl, demoMode ? 7 : 14).map((dc) => ({
         ...dc,
         dayOfWeek: getDayOfWeekUtc(dc.date),
         isClosed: isShopClosedOnDate(dc.date, todayGdl, schedules, shop)
@@ -1062,7 +1135,7 @@ export function ShopProfilePage() {
       setError('Debes aceptar las políticas del estudio para enviar tu solicitud.');
       return;
     }
-    if (!clientMe && authTab === 'register' && !isStrongPassword(clientPassword)) {
+    if (!demoMode && !clientMe && authTab === 'register' && !isStrongPassword(clientPassword)) {
       setError(PASSWORD_POLICY_ERROR);
       return;
     }
@@ -1073,6 +1146,29 @@ export function ShopProfilePage() {
   async function executeBooking() {
     if (shop?.isClaimed === false) return;
     if (!slug || !selectedServiceId || !selectedDate || !selectedTime) return;
+
+    if (demoMode && shop) {
+      setConfirmBookOpen(false);
+      setError('');
+      setDemoBookingDone({
+        studioName: shop.name,
+        serviceLabel: effectivePromo
+          ? `${effectivePromo.title} (Combo)`
+          : selectedService?.name || '',
+        extrasLabel:
+          selectedAddons.length > 0
+            ? selectedAddons.map((a) => `${a.name} (+$${a.extraPrice})`).join(', ')
+            : '',
+        staffName:
+          staff.find((s) => s.id === selectedStaffId)?.displayName ||
+          staff[0]?.displayName ||
+          'Especialista disponible',
+        dateTimeLabel: `${formatDateFriendly(selectedDate, todayGdl)} · ${formatTime12(selectedTime)}`,
+        totalLabel: `${hasFromPrice ? 'Desde ' : ''}$${totalQuotedMxn} MXN`,
+        hasPhoto: Boolean(proposalPhotoDataUrl)
+      });
+      return;
+    }
 
     setSubmitting(true);
     setError('');
@@ -1172,7 +1268,7 @@ export function ShopProfilePage() {
             Reintentar
           </button>
           <Link
-            to="/"
+            to={demoMode ? '/demos' : '/'}
             className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-[#1C1C21] hover:bg-[#27272E] border border-white/[0.08] text-[#FAFAFA] text-sm font-semibold transition"
           >
             Ir a Explorar
@@ -1208,8 +1304,21 @@ export function ShopProfilePage() {
       style={{ fontFamily: "'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif" }}
       data-shop-theme={shop.category}
     >
+      {demoMode && (
+        <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+          <span className="inline-flex items-center gap-2 font-medium text-[var(--text-primary)]">
+            <Sparkles className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+            Modo demostración · Ejemplo visual de Beloft
+          </span>
+          <span className="inline-flex items-center rounded-full bg-white/[0.06] border border-[var(--border-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
+            Tema: {DEMO_THEME_LABELS[shop.defaultTheme || 'perla']}
+            {shop.slug === 'demo-3' ? ' · solo demo' : ''}
+          </span>
+        </div>
+      )}
+
       <Link
-        to="/"
+        to={demoMode ? '/demos' : '/'}
         className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-400 hover:text-white transition"
       >
         <ArrowLeft className="w-3.5 h-3.5" /> Volver a Explorar
@@ -1491,8 +1600,8 @@ export function ShopProfilePage() {
         </div>
       </header>
 
-      {/* Work Gallery (BASIC / PRO only) */}
-      {shop.planTier !== 'FREE' && galleryPhotos.length > 0 && (
+      {/* Work Gallery */}
+      {galleryPhotos.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold tracking-tight text-white flex items-center gap-2">
@@ -2015,7 +2124,42 @@ export function ShopProfilePage() {
           </div>
 
           <div className="p-4 sm:p-5 rounded-2xl bg-[#141417] border border-white/[0.08] space-y-4">
-            {clientMe ? (
+            {demoMode ? (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-xs text-neutral-300">
+                  <Sparkles className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+                  <span>
+                    Datos simulados para prueba rápida (no necesitas crear cuenta ni contraseña).
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-neutral-400 mb-1.5">
+                      Tu nombre (demo)
+                    </label>
+                    <input
+                      type="text"
+                      value={clientName}
+                      onChange={(e) => setClientName(e.target.value)}
+                      placeholder="Ej. Sofía Morales"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-white/[0.08] bg-[#0B0B0D] text-white placeholder:text-neutral-600 focus:outline-none focus:border-white/30 text-sm transition"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-neutral-400 mb-1.5">
+                      WhatsApp (demo)
+                    </label>
+                    <input
+                      type="tel"
+                      value={clientPhone}
+                      onChange={(e) => setClientPhone(e.target.value)}
+                      placeholder="33 1234 5678"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-white/[0.08] bg-[#0B0B0D] text-white placeholder:text-neutral-600 focus:outline-none focus:border-white/30 text-sm transition"
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : clientMe ? (
               <div className="flex items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-3 text-neutral-300 min-w-0">
                   <div className="w-8 h-8 rounded-full bg-white/[0.08] border border-white/[0.08] flex items-center justify-center shrink-0">
@@ -2736,11 +2880,95 @@ export function ShopProfilePage() {
           });
           return items;
         })()}
-        confirmLabel="Confirmar cita"
+        confirmLabel={demoMode ? 'Simular solicitud' : 'Confirmar cita'}
         loading={submitting}
         onConfirm={executeBooking}
         onCancel={() => setConfirmBookOpen(false)}
       />
+
+      {demoMode && demoBookingDone && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="demo-booking-done-title"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setDemoBookingDone(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl bg-[#141417] border border-white/[0.12] p-6 sm:p-7 space-y-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-full bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+              </div>
+              <div className="space-y-1">
+                <h3
+                  id="demo-booking-done-title"
+                  className="text-base font-bold tracking-tight text-white"
+                >
+                  Solicitud simulada enviada
+                </h3>
+                <p className="text-xs text-neutral-300 leading-relaxed">
+                  Solicitud de demostración · En tu estudio real llega directo a tu Agenda para cotizar y confirmar por WhatsApp
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-[#0B0B0D] border border-white/[0.08] p-4 space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-neutral-400">Estudio</span>
+                <span className="font-semibold text-white text-right">{demoBookingDone.studioName}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-neutral-400">Servicio</span>
+                <span className="font-medium text-white text-right">{demoBookingDone.serviceLabel}</span>
+              </div>
+              {demoBookingDone.extrasLabel && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-neutral-400">Extras</span>
+                  <span className="font-medium text-neutral-200 text-right">{demoBookingDone.extrasLabel}</span>
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-neutral-400">Especialista</span>
+                <span className="font-medium text-white text-right">{demoBookingDone.staffName}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-neutral-400">Horario</span>
+                <span className="font-medium text-white text-right">{demoBookingDone.dateTimeLabel}</span>
+              </div>
+              {demoBookingDone.hasPhoto && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-neutral-400">Foto de propuesta</span>
+                  <span className="font-medium text-emerald-300 text-right">Adjunta para cotización</span>
+                </div>
+              )}
+              <div className="pt-2 border-t border-white/[0.08] flex items-center justify-between gap-2">
+                <span className="text-neutral-400">Total estimado</span>
+                <span className="font-bold text-white text-right">{demoBookingDone.totalLabel}</span>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setDemoBookingDone(null)}
+                className="inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/15 border border-white/[0.08] text-white px-4 py-2.5 text-xs font-semibold transition"
+              >
+                Seguir probando
+              </button>
+              <Link
+                to="/demos"
+                onClick={() => setDemoBookingDone(null)}
+                className="inline-flex items-center justify-center rounded-full bg-white hover:bg-neutral-200 text-[#0B0B0D] px-5 py-2.5 text-xs font-bold transition"
+              >
+                Ver otros demos
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
