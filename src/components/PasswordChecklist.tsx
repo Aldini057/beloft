@@ -33,14 +33,14 @@ export function PasswordChecklist({
           key={item.key}
           className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition ${
             item.met
-              ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30'
-              : 'text-[#9A9AA3]/70 bg-white/[0.03] border-white/[0.06]'
+              ? 'text-emerald-300 bg-emerald-500/15 border-emerald-600/40'
+              : 'text-[var(--text-primary)] bg-[var(--bg-card)] border-[var(--border-strong)]'
           }`}
         >
           {item.met ? (
             <Check className="w-3 h-3 text-emerald-400 shrink-0" aria-hidden="true" />
           ) : (
-            <span className="w-1.5 h-1.5 rounded-full bg-white/25 shrink-0" aria-hidden="true" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--text-muted)] shrink-0" aria-hidden="true" />
           )}
           {item.label}
         </span>

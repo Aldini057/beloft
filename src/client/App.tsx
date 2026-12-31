@@ -27,7 +27,9 @@ import { DemosPage } from './pages/DemosPage.js';
 import { registerKorteaServiceWorker } from './pwa.js';
 import {
   applyTheme,
-  getActiveTheme,
+  getAppliedTheme,
+  getSavedThemePreference,
+  isValidBeloftTheme,
   toggleLightDarkTheme,
   type BeloftTheme
 } from './theme.js';
@@ -283,7 +285,7 @@ function AppHeader({
     <header
       className={`sticky top-0 ${
         ownerMenuOpen ? 'z-[70]' : 'z-30'
-      } bg-[var(--bg-page)]/90 backdrop-blur-md border-b border-[var(--border-subtle)] h-16`}
+      } bg-[var(--bg-page)]/95 backdrop-blur-md border-b border-[var(--border-subtle)] h-16`}
     >
       <div className="max-w-6xl mx-auto px-3 sm:px-6 h-full flex items-center justify-between gap-2 sm:gap-4">
         <Link
@@ -690,19 +692,25 @@ function AppShell() {
     getActiveSessionRole(pathname) === 'owner' && !getSavedOwnerShop()
   );
   const [ownerToggleBusy, setOwnerToggleBusy] = useState(false);
-  const [activeTheme, setActiveTheme] = useState<BeloftTheme>(() => getActiveTheme());
+  const [activeTheme, setActiveTheme] = useState<BeloftTheme>(() => getAppliedTheme());
 
   useEffect(() => {
-    const initial = getActiveTheme();
-    applyTheme(initial, false);
-    setActiveTheme(initial);
+    setActiveTheme(getAppliedTheme());
 
-    const onThemeSync = () => setActiveTheme(getActiveTheme());
-    window.addEventListener('beloft-theme-change', onThemeSync);
-    window.addEventListener('storage', onThemeSync);
+    const onThemeChange = (e: Event) => {
+      const detailTheme = (e as CustomEvent<{ theme?: BeloftTheme }>).detail?.theme;
+      setActiveTheme(isValidBeloftTheme(detailTheme) ? detailTheme : getAppliedTheme());
+    };
+    const onStorageSync = () => {
+      const next = getSavedThemePreference() ?? 'perla';
+      applyTheme(next, false);
+      setActiveTheme(next);
+    };
+    window.addEventListener('beloft-theme-change', onThemeChange);
+    window.addEventListener('storage', onStorageSync);
     return () => {
-      window.removeEventListener('beloft-theme-change', onThemeSync);
-      window.removeEventListener('storage', onThemeSync);
+      window.removeEventListener('beloft-theme-change', onThemeChange);
+      window.removeEventListener('storage', onStorageSync);
     };
   }, []);
 

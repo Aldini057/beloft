@@ -9,7 +9,7 @@ import {
   ArrowUpRight,
   ChevronDown,
   Loader2,
-  Scissors,
+  Sparkles,
   CheckCircle2
 } from 'lucide-react';
 import { apiRequest } from '../api.js';
@@ -171,7 +171,7 @@ export function ShopCatalogCard({
         onTouchStart={handlePhotoTouchStart}
         onTouchEnd={handlePhotoTouchEnd}
         onTouchCancel={handlePhotoTouchCancel}
-        className={`relative aspect-[16/10] w-full rounded-2xl bg-[#141417] overflow-hidden border border-white/[0.06] ${
+        className={`beloft-obsidian-gold relative aspect-[16/10] w-full rounded-2xl bg-[#141417] overflow-hidden border border-white/[0.06] transition-colors duration-200 ${
           photos.length > 1 ? 'touch-pan-y select-none' : ''
         }`}
       >
@@ -217,14 +217,14 @@ export function ShopCatalogCard({
         />
 
         {demoBadge && (
-          <span className="absolute top-3 left-3 inline-flex items-center bg-[#0B0B0D]/80 backdrop-blur-md border border-white/[0.12] rounded-full px-2.5 py-1 text-[11px] font-medium text-[#FAFAFA]">
+          <span className="beloft-on-dark absolute top-3 left-3 inline-flex items-center bg-black/75 backdrop-blur-sm border border-white/15 rounded-full px-2.5 py-1 text-[11px] font-medium text-white">
             {demoBadge}
           </span>
         )}
 
         {distanceLabel && (
-          <span className="absolute top-3 right-3 inline-flex items-center gap-1 bg-[#0B0B0D]/75 backdrop-blur-md border border-white/10 rounded-full px-2.5 py-1 text-[11px] font-medium text-[#FAFAFA]">
-            <MapPin className="w-3 h-3 text-[#9A9AA3]" />
+          <span className="beloft-on-dark absolute top-3 right-3 inline-flex items-center gap-1 bg-black/75 backdrop-blur-sm border border-white/15 rounded-full px-2.5 py-1 text-[11px] font-medium text-white">
+            <MapPin className="w-3 h-3 text-white/80" />
             {distanceLabel}
           </span>
         )}
@@ -501,12 +501,12 @@ export function HomeSearchPage() {
                   type="button"
                   onClick={() => setFiltersOpen((v) => !v)}
                   aria-expanded={filtersOpen}
-                  className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-sm font-medium border transition ${
+                  className={`beloft-filters-btn flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-sm font-medium border transition ${
                     filtersOpen
-                      ? 'bg-white/20 text-white border-white/35 ring-1 ring-white/20'
+                      ? 'bg-[var(--bg-card)] text-[var(--text-primary)] border-[var(--border-strong)] ring-1 ring-[var(--border-subtle)]'
                       : activeFiltersCount > 0
-                        ? 'bg-white/15 text-white border-white/20 hover:bg-white/20'
-                        : 'bg-white/10 text-white border-transparent hover:bg-white/15'
+                        ? 'bg-[var(--bg-card)] text-[var(--text-primary)] border-[var(--border-strong)] hover:bg-[var(--accent-soft)]'
+                        : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                   }`}
                 >
                   <SlidersHorizontal className="w-4 h-4" />
@@ -815,7 +815,7 @@ export function HomeSearchPage() {
               {isDirectoryEmpty && (
                 <div className="p-10 sm:p-12 rounded-2xl bg-[#141417] border border-white/[0.08] text-center space-y-4">
                   <div className="w-12 h-12 mx-auto rounded-full bg-[#1C1C21] border border-white/[0.08] flex items-center justify-center">
-                    <Scissors className="w-5 h-5 text-[#FAFAFA]" />
+                    <Sparkles className="w-5 h-5 text-[var(--text-primary)]" />
                   </div>
                   <div className="space-y-2 max-w-md mx-auto">
                     <h2 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#FAFAFA]">

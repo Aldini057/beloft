@@ -175,12 +175,12 @@ export function DemosPage() {
                   type="button"
                   onClick={() => setFiltersOpen((v) => !v)}
                   aria-expanded={filtersOpen}
-                  className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-sm font-medium border transition ${
+                  className={`beloft-filters-btn flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-sm font-medium border transition ${
                     filtersOpen
-                      ? 'bg-white/20 text-white border-white/35 ring-1 ring-white/20'
+                      ? 'bg-[var(--bg-card)] text-[var(--text-primary)] border-[var(--border-strong)] ring-1 ring-[var(--border-subtle)]'
                       : activeFiltersCount > 0
-                        ? 'bg-white/15 text-white border-white/20 hover:bg-white/20'
-                        : 'bg-white/10 text-white border-transparent hover:bg-white/15'
+                        ? 'bg-[var(--bg-card)] text-[var(--text-primary)] border-[var(--border-strong)] hover:bg-[var(--accent-soft)]'
+                        : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                   }`}
                 >
                   <SlidersHorizontal className="w-4 h-4" />

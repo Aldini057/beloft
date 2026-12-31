@@ -45,7 +45,7 @@ import {
   type StudioPolicies
 } from '../../shared/beloft.js';
 import { compressProposalPhotoToDataUrl } from '../imageCompress.js';
-import { applyTheme, hasManualThemePreference } from '../theme.js';
+import { applyTheme, getSavedThemePreference, hasManualThemePreference } from '../theme.js';
 import {
   DEMO_THEME_LABELS,
   getDemoSlotsForDate,
@@ -307,6 +307,8 @@ export function ShopProfilePage({ demoMode = false }: { demoMode?: boolean } = {
   const [todayGdl, setTodayGdl] = useState('');
 
   const effectivePlanTier = (shop?.planTier || 'FREE').trim().toUpperCase();
+  const canAttachReferencePhoto =
+    Boolean(shop?.allowReferencePhoto) && effectivePlanTier !== 'FREE';
   const showDiscreetKorteaSignature =
     Boolean(shop) && shop?.isClaimed === true && effectivePlanTier === 'FREE';
   const showLaunchProPromo = isLaunchProPromoActive();
@@ -646,9 +648,7 @@ export function ShopProfilePage({ demoMode = false }: { demoMode?: boolean } = {
       setStaff(bundle.staff);
       setSchedules(bundle.schedules);
       setTodayGdl(demoToday);
-      if (!hasManualThemePreference() && bundle.shop.defaultTheme) {
-        applyTheme(normalizeBeloftTheme(bundle.shop.defaultTheme), false);
-      }
+      applyTheme(normalizeBeloftTheme(bundle.shop.defaultTheme), false);
       if (bundle.services[0]) setSelectedServiceId(bundle.services[0].id);
       if (bundle.staff[0]) setSelectedStaffId(bundle.staff[0].id);
 
@@ -661,9 +661,7 @@ export function ShopProfilePage({ demoMode = false }: { demoMode?: boolean } = {
 
       return () => {
         cancelled = true;
-        if (!hasManualThemePreference()) {
-          applyTheme('perla', false);
-        }
+        applyTheme(getSavedThemePreference() ?? 'perla', false);
       };
     }
 
@@ -1165,7 +1163,7 @@ export function ShopProfilePage({ demoMode = false }: { demoMode?: boolean } = {
           'Especialista disponible',
         dateTimeLabel: `${formatDateFriendly(selectedDate, todayGdl)} · ${formatTime12(selectedTime)}`,
         totalLabel: `${hasFromPrice ? 'Desde ' : ''}$${totalQuotedMxn} MXN`,
-        hasPhoto: Boolean(proposalPhotoDataUrl)
+        hasPhoto: canAttachReferencePhoto && Boolean(proposalPhotoDataUrl)
       });
       return;
     }
@@ -1212,7 +1210,7 @@ export function ShopProfilePage({ demoMode = false }: { demoMode?: boolean } = {
           date: selectedDate,
           startTime: selectedTime,
           clientNotes: clientNotes.trim(),
-          referencePhotoDataUrl: proposalPhotoDataUrl || undefined,
+          referencePhotoDataUrl: canAttachReferencePhoto ? (proposalPhotoDataUrl || undefined) : undefined,
           acceptedPolicies: shopPoliciesActive ? acceptedPolicies : undefined
         })
       });
@@ -1350,7 +1348,7 @@ export function ShopProfilePage({ demoMode = false }: { demoMode?: boolean } = {
       )}
 
       {/* Editorial Shop Hero */}
-      <header className="relative overflow-hidden rounded-3xl bg-[#141417] border border-white/[0.08]">
+      <header className="beloft-obsidian-gold relative overflow-hidden rounded-3xl bg-[#141417] border border-white/[0.08] transition-colors">
         {heroPhotos.length > 0 && (
           <div
             onClick={heroPhotos.length > 1 ? handleHeroClick : undefined}
@@ -1455,7 +1453,7 @@ export function ShopProfilePage({ demoMode = false }: { demoMode?: boolean } = {
                     {CATEGORY_LABELS[shop.category] || 'Estudio'}
                   </span>
                   {shop.isClaimed === false && (
-                    <span className="bg-[#0B0B0D]/80 border border-white/[0.12] text-neutral-300 rounded-full px-2.5 py-0.5 text-[11px] font-medium inline-flex items-center gap-1.5">
+                    <span className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-full px-2.5 py-0.5 text-[11px] font-medium inline-flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-neutral-400" />
                       Vista previa · En activación
                     </span>
@@ -1478,10 +1476,10 @@ export function ShopProfilePage({ demoMode = false }: { demoMode?: boolean } = {
             </div>
 
             {shop.isClaimed !== false && (
-              <span className="self-start sm:self-auto bg-[#0B0B0D]/80 border border-white/[0.08] text-neutral-300 rounded-full px-3 py-1 text-xs font-medium inline-flex items-center gap-2 shrink-0">
+              <span className="self-start sm:self-auto bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-full px-3 py-1 text-xs font-medium inline-flex items-center gap-2 shrink-0">
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
-                    shop.isClosedRestOfToday ? 'bg-neutral-500' : 'bg-emerald-400/80'
+                    shop.isClosedRestOfToday ? 'bg-neutral-500' : 'bg-emerald-500'
                   }`}
                 />
                 {shop.isClosedRestOfToday ? 'Cerrado el resto de hoy' : 'Recibiendo solicitudes'}
@@ -1617,7 +1615,7 @@ export function ShopProfilePage({ demoMode = false }: { demoMode?: boolean } = {
                 key={`${url}-${idx}`}
                 type="button"
                 onClick={() => setLightboxIdx(idx)}
-                className="group aspect-square w-full overflow-hidden rounded-xl bg-[#141417] border border-white/[0.08] hover:border-white/25 transition focus:outline-none focus:border-white/40"
+                className="beloft-obsidian-gold group aspect-square w-full overflow-hidden rounded-xl bg-[#141417] border border-white/[0.08] hover:border-white/25 transition focus:outline-none focus:border-white/40"
               >
                 <img
                   src={url}
@@ -1842,7 +1840,7 @@ export function ShopProfilePage({ demoMode = false }: { demoMode?: boolean } = {
                     className={`rounded-2xl bg-[#141417] border flex flex-col overflow-hidden transition ${
                       qty > 0
                         ? 'border-white/70'
-                        : 'border-white/[0.08] hover:border-white/20'
+                        : 'beloft-obsidian-gold border-white/[0.08] hover:border-white/20'
                     }`}
                   >
                     <div
@@ -2312,13 +2310,13 @@ export function ShopProfilePage({ demoMode = false }: { demoMode?: boolean } = {
                 />
               </div>
 
-              {shop.allowReferencePhoto && (
+              {canAttachReferencePhoto && (
                 <div className="space-y-2">
                   <label className="block text-xs font-medium text-neutral-400">
                     Foto de propuesta o referencia (opcional · máx. 150 KB)
                   </label>
                   {proposalPhotoDataUrl ? (
-                    <div className="flex items-center gap-3 p-2.5 rounded-xl border border-white/[0.12] bg-[#0B0B0D]">
+                    <div className="flex items-center gap-3 p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]">
                       <img
                         src={proposalPhotoDataUrl}
                         alt="Foto de propuesta"
@@ -2342,8 +2340,8 @@ export function ShopProfilePage({ demoMode = false }: { demoMode?: boolean } = {
                       </button>
                     </div>
                   ) : (
-                    <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-dashed border-white/[0.18] bg-[#0B0B0D]/60 text-xs text-neutral-300 hover:border-white/35 cursor-pointer transition">
-                      <Upload className="w-4 h-4 text-neutral-400" />
+                    <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer transition">
+                      <Upload className="w-4 h-4 text-[var(--text-muted)]" />
                       <span>
                         {proposalPhotoBusy
                           ? 'Comprimiendo foto...'
@@ -2374,22 +2372,22 @@ export function ShopProfilePage({ demoMode = false }: { demoMode?: boolean } = {
               )}
 
               {shopPoliciesActive && (
-                <div className="rounded-xl border border-white/[0.10] bg-[#0B0B0D]/80 p-3.5 space-y-2.5">
-                  <div className="text-xs font-semibold text-white flex items-center gap-1.5">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] p-3.5 space-y-2.5">
+                  <div className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-[var(--accent)]" />
                     Políticas del estudio
                   </div>
-                  <ul className="space-y-1 text-[11px] text-neutral-300 list-disc pl-4">
+                  <ul className="space-y-1 text-[11px] text-[var(--text-muted)] list-disc pl-4">
                     {activePolicyLines.map((line, i) => (
                       <li key={i}>{line}</li>
                     ))}
                   </ul>
-                  <label className="flex items-start gap-2.5 pt-1 text-xs text-white cursor-pointer">
+                  <label className="flex items-start gap-2.5 pt-1 text-xs text-[var(--text-primary)] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={acceptedPolicies}
                       onChange={(e) => setAcceptedPolicies(e.target.checked)}
-                      className="mt-0.5 rounded border-white/25"
+                      className="mt-0.5 rounded border-[var(--border-strong)] accent-[var(--accent)]"
                     />
                     <span>He leído y acepto las políticas del estudio.</span>
                   </label>
@@ -2592,7 +2590,7 @@ export function ShopProfilePage({ demoMode = false }: { demoMode?: boolean } = {
                   type="button"
                   onClick={() => setDetailProduct(null)}
                   aria-label="Cerrar detalle de producto"
-                  className="absolute top-3 right-3 w-10 h-10 rounded-full bg-[#0B0B0D]/75 border border-white/15 text-white hover:bg-[#0B0B0D] flex items-center justify-center transition"
+                  className="beloft-on-dark absolute top-3 right-3 w-10 h-10 rounded-full bg-black/75 border border-white/15 text-white hover:bg-black/90 flex items-center justify-center transition"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -2861,7 +2859,7 @@ export function ShopProfilePage({ demoMode = false }: { demoMode?: boolean } = {
               value: `${effectiveDurationMin} min`
             }
           );
-          if (proposalPhotoDataUrl) {
+          if (canAttachReferencePhoto && proposalPhotoDataUrl) {
             items.push({
               label: 'Foto de propuesta',
               value: `Adjunta (${proposalPhotoKb} KB)`

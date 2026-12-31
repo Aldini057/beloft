@@ -12,7 +12,7 @@ import {
   MapPin,
   Phone,
   QrCode,
-  Scissors,
+  Sparkles,
   ShieldCheck,
   Store
 } from 'lucide-react';
@@ -1270,7 +1270,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 htmlFor="claim-full-name"
                 className="block text-xs font-medium text-[#9A9AA3] mb-1.5"
               >
-                Tu nombre (Dueño)
+                Tu nombre (Encargada / Dueña)
               </label>
               <input
                 id="claim-full-name"
@@ -1280,7 +1280,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="Ej. Roberto Silva"
+                placeholder="Ej. Sofía Hernández"
                 className={INPUT_CLASS}
               />
             </div>
@@ -1429,7 +1429,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
       <div className="space-y-1">
         <div className="flex items-center gap-2">
-          <Scissors className="w-5 h-5 text-[#9A9AA3]" />
+          <Sparkles className="w-5 h-5 text-[var(--accent)]" />
           <h1 className="font-display text-xl font-bold tracking-tight text-[#FAFAFA]">
             Registra tu Estudio en Beloft Gratis
           </h1>
@@ -1505,7 +1505,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             htmlFor="reg-full-name"
             className="block text-xs font-medium text-[#9A9AA3] mb-1.5"
           >
-            Tu nombre (Dueño)
+            Tu nombre (Encargada / Dueña)
           </label>
           <input
             id="reg-full-name"
@@ -1515,7 +1515,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             required
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            placeholder="Ej. Roberto Silva"
+            placeholder="Ej. Sofía Hernández"
             className={INPUT_CLASS}
           />
         </div>

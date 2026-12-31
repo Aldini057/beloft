@@ -62,6 +62,24 @@ export function applyTheme(theme: BeloftTheme, persist: boolean = true): BeloftT
   return theme;
 }
 
+export function getSavedThemePreference(): BeloftTheme | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    return isValidBeloftTheme(saved) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getAppliedTheme(): BeloftTheme {
+  if (typeof document !== 'undefined') {
+    const attr = document.documentElement.getAttribute('data-theme');
+    if (isValidBeloftTheme(attr)) return attr;
+  }
+  return getSavedThemePreference() ?? 'perla';
+}
+
 export function hasManualThemePreference(): boolean {
   if (typeof window === 'undefined') return false;
   try {
@@ -72,15 +90,7 @@ export function hasManualThemePreference(): boolean {
 }
 
 export function toggleLightDarkTheme(): BeloftTheme {
-  const attr =
-    typeof document !== 'undefined'
-      ? document.documentElement.getAttribute('data-theme')
-      : null;
-  const current = hasManualThemePreference()
-    ? getActiveTheme()
-    : isValidBeloftTheme(attr)
-      ? attr
-      : getActiveTheme();
+  const current = getAppliedTheme();
   if (current === 'obsidiana') {
     const targetLight = getSavedLightTheme();
     return applyTheme(targetLight, true);

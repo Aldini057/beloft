@@ -423,7 +423,7 @@ export const DEMO_STUDIOS: DemoStudioBundle[] = [
       depositEnabled: false,
       depositAmount: 0,
       studioPolicies: { ...DEFAULT_STUDIO_POLICIES },
-      allowReferencePhoto: true
+      allowReferencePhoto: false
     },
     staff: [{ id: 'demo-3-staff-1', displayName: 'Mariana López' }],
     services: [
@@ -484,7 +484,7 @@ export const DEMO_STUDIOS: DemoStudioBundle[] = [
       depositEnabled: false,
       depositAmount: 0,
       studioPolicies: { ...DEFAULT_STUDIO_POLICIES },
-      allowReferencePhoto: true
+      allowReferencePhoto: false
     },
     staff: [{ id: 'demo-4-staff-1', displayName: 'Andrea Castillo' }],
     services: [
